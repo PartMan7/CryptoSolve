@@ -6,6 +6,7 @@ export declare function generateKeysAsymm(passphrase: string): Promise<{
     writeKey: string;
 }>;
 export declare function generateKeySym(): string;
+export declare function deriveKeySym(passphrase: string, salt: string): Promise<string>;
 export declare function encryptAsymm(string: string, key: string): Promise<string>;
 export declare function decryptAsymm(string: string, key: string, passphrase: string): Promise<string>;
 export declare function encryptSym(string: string, key: string, iv: string): Promise<string>;

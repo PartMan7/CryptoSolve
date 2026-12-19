@@ -15,25 +15,41 @@ function createShareable(pairs, output, normalize = 'id') {
     return __awaiter(this, void 0, void 0, function* () {
         const normalizer = typeof normalize === 'function' ? normalize : (0, utils_1.getNormalizer)(normalize);
         const nStr = typeof normalize === 'function' ? 'custom' : normalize;
+        const answerLists = pairs.map(([, a]) => (Array.isArray(a) ? a : [a]));
         const data = [];
         const iv = (0, utils_1.generateIv)();
-        const { readKey: startReadKey, writeKey: startWriteKey } = yield (0, utils_1.generateKeysAsymm)(normalizer('init'));
-        const writeKeys = [startWriteKey];
-        for (let i = 0; i < pairs.length; i++) {
-            const [q, a] = pairs[i];
-            const aId = normalizer(a);
-            const { readKey, writeKey } = yield (0, utils_1.generateKeysAsymm)(aId);
-            writeKeys.push(writeKey);
-            const dataToEncrypt = { q, k: readKey };
-            if (pairs[i - 1])
-                dataToEncrypt.a = pairs[i - 1][1];
-            data.push(yield (0, utils_1.encrypt)(JSON.stringify(dataToEncrypt), writeKeys.at(-2), iv));
+        let trueKey = (0, utils_1.generateKeySym)();
+        const startKey = trueKey;
+        function encryptTrueKey(key, answers) {
+            return __awaiter(this, void 0, void 0, function* () {
+                const aks = [];
+                for (const answer of answers) {
+                    const symKey = yield (0, utils_1.deriveKeySym)(normalizer(answer), iv);
+                    aks.push(yield (0, utils_1.encryptSym)(key, symKey, iv));
+                }
+                while (aks.length < 5)
+                    aks.push(yield (0, utils_1.encryptSym)((0, utils_1.generateKeySym)(), (0, utils_1.generateKeySym)(), iv));
+                for (let i = aks.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [aks[i], aks[j]] = [aks[j], aks[i]];
+                }
+                return aks;
+            });
         }
-        const finalTerm = { a: pairs.at(-1)[1] };
+        for (let i = 0; i < pairs.length; i++) {
+            const [q] = pairs[i];
+            const nextKey = (0, utils_1.generateKeySym)();
+            const dataToEncrypt = { q, k: yield encryptTrueKey(nextKey, answerLists[i]) };
+            if (pairs[i - 1])
+                dataToEncrypt.a = answerLists[i - 1];
+            data.push(yield (0, utils_1.encryptSym)(JSON.stringify(dataToEncrypt), trueKey, iv));
+            trueKey = nextKey;
+        }
+        const finalTerm = { a: answerLists.at(-1) };
         if (output)
             finalTerm.o = output;
-        data.push(yield (0, utils_1.encrypt)(JSON.stringify(finalTerm), writeKeys.at(-1), iv));
-        const hunt = { d: data, k: startReadKey, i: iv, n: nStr };
+        data.push(yield (0, utils_1.encryptSym)(JSON.stringify(finalTerm), trueKey, iv));
+        const hunt = { d: data, k: yield encryptTrueKey(startKey, ['init']), i: iv, n: nStr };
         const huntJSON = JSON.stringify(hunt);
         return huntJSON;
     });

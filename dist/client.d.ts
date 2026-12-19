@@ -13,7 +13,7 @@ type GuessResult = {
 };
 type QuestionSolve = {
     question: string;
-    _key?: string;
+    _key?: string[];
     answer?: string;
     guesses: string[];
     startTime: number;
@@ -36,6 +36,7 @@ declare class Hunt {
     private _iv;
     private _data;
     constructor(huntJSON: string, normalizeOverride?: (ans: string) => string);
+    private _tryDecrypt;
     static create(huntJSON: string, normalize?: (ans: string) => string): Promise<Hunt>;
     status(): Status;
     guess(ans: string): Promise<GuessResult>;

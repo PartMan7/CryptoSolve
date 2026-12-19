@@ -120,3 +120,38 @@ describe('Client', () => {
 		expect(Hunt.output).to.equal('secret_token');
 	});
 });
+
+describe('Client (multiple answers)', function () {
+	this.timeout(10_000);
+	let MultiHunt;
+
+	it('should be able to generate the string', async () => {
+		const multi = [
+			['Question 1', ['Answer 1', 'Answer One']],
+			['Question 2', ['Answer 2', 'Answer Two']],
+		];
+		MultiHunt = await createClient(await createShareable(multi, 'multi_token'));
+		expect(MultiHunt.questions[0].question).to.equal('Question 1');
+		expect(MultiHunt.questions[0]._key).to.have.lengthOf(5);
+	});
+	it('should reject answers outside the array', async () => {
+		expect((await MultiHunt.guess('Answer 3')).success).to.equal(false);
+	});
+	it('should accept any answer in the array', async () => {
+		expect(await MultiHunt.guess('Answer One')).to.deep.equal({
+			success: true,
+			nextQuestion: 'Question 2',
+			answers: ['Answer 1', 'Answer One'],
+			completed: false,
+		});
+	});
+	it('should accept a non-normalized alias and finish', async () => {
+		expect(await MultiHunt.guess('answer two!')).to.deep.equal({
+			success: true,
+			nextQuestion: undefined,
+			answers: ['Answer 2', 'Answer Two'],
+			completed: true,
+		});
+		expect(MultiHunt.output).to.equal('multi_token');
+	});
+});

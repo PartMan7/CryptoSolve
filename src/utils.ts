@@ -89,6 +89,16 @@ export function generateKeySym() {
 	return bytesToBase64(randomBytes(32));
 }
 
+export async function deriveKeySym(passphrase: string, salt: string) {
+	const baseKey = await crypto.subtle.importKey('raw', encoder.encode(passphrase), 'PBKDF2', false, ['deriveBits']);
+	const bits = await crypto.subtle.deriveBits(
+		{ name: 'PBKDF2', salt: base64ToBytes(salt), iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+		baseKey,
+		256
+	);
+	return bytesToBase64(new Uint8Array(bits));
+}
+
 export async function encryptAsymm(string: string, key: string) {
 	const publicKey = await crypto.subtle.importKey('spki', base64ToBytes(key), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, [
 		'encrypt',

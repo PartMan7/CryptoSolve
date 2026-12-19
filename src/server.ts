@@ -1,4 +1,4 @@
-import { encrypt, generateIv, generateKeysAsymm, getNormalizer } from 'utils';
+import { deriveKeySym, encryptSym, generateIv, generateKeySym, getNormalizer } from 'utils';
 
 import type { NormalizerStrType as NormalizerType } from 'utils';
 
@@ -7,8 +7,8 @@ type Normalizer = NormalizerType | ((str: string) => string);
 export type Hunt = {
 	/** The data to encrypt */
 	d: string[];
-	/** The read key */
-	k: string;
+	/** The read keys, one per acceptable answer */
+	k: string[];
 	/** The IV */
 	i: string;
 	/** The normalizer type */
@@ -18,42 +18,56 @@ export type Hunt = {
 export type BaseQuestion = {
 	/** The question */
 	q: string;
-	/** The read key */
-	k: string;
-	/** The answer */
-	a?: string;
+	/** The read keys, one per acceptable answer */
+	k: string[];
+	/** The acceptable answers to the previous question */
+	a?: string[];
 };
 export type FinalResult = {
-	a: string;
+	a: string[];
 	o?: string;
 };
 
 export type Question = BaseQuestion | FinalResult;
 
-export async function createShareable(pairs: [string, string][], output?: string, normalize: Normalizer = 'id') {
+export async function createShareable(pairs: [string, string | string[]][], output?: string, normalize: Normalizer = 'id') {
 	const normalizer = typeof normalize === 'function' ? normalize : getNormalizer(normalize)!;
 	const nStr = typeof normalize === 'function' ? 'custom' : normalize;
+	const answerLists = pairs.map(([, a]) => (Array.isArray(a) ? a : [a]));
 
-	const data = [];
+	const data: string[] = [];
 	const iv = generateIv();
-	const { readKey: startReadKey, writeKey: startWriteKey } = await generateKeysAsymm(normalizer('init'));
-	const writeKeys = [startWriteKey];
+	let trueKey = generateKeySym();
+	const startKey = trueKey;
 
-	for (let i = 0; i < pairs.length; i++) {
-		const [q, a] = pairs[i];
-		const aId = normalizer!(a);
-		const { readKey, writeKey } = await generateKeysAsymm(aId);
-		writeKeys.push(writeKey);
-		const dataToEncrypt: BaseQuestion = { q, k: readKey };
-		if (pairs[i - 1]) dataToEncrypt.a = pairs[i - 1][1];
-		data.push(await encrypt(JSON.stringify(dataToEncrypt), writeKeys.at(-2)!, iv));
+	async function encryptTrueKey(key: string, answers: string[]) {
+		const aks: string[] = [];
+		for (const answer of answers) {
+			const symKey = await deriveKeySym(normalizer!(answer), iv);
+			aks.push(await encryptSym(key, symKey, iv));
+		}
+		while (aks.length < 5) aks.push(await encryptSym(generateKeySym(), generateKeySym(), iv));
+		for (let i = aks.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[aks[i], aks[j]] = [aks[j], aks[i]];
+		}
+		return aks;
 	}
 
-	const finalTerm: FinalResult = { a: pairs.at(-1)![1] };
-	if (output) finalTerm.o = output;
-	data.push(await encrypt(JSON.stringify(finalTerm), writeKeys.at(-1)!, iv));
+	for (let i = 0; i < pairs.length; i++) {
+		const [q] = pairs[i];
+		const nextKey = generateKeySym();
+		const dataToEncrypt: BaseQuestion = { q, k: await encryptTrueKey(nextKey, answerLists[i]) };
+		if (pairs[i - 1]) dataToEncrypt.a = answerLists[i - 1];
+		data.push(await encryptSym(JSON.stringify(dataToEncrypt), trueKey, iv));
+		trueKey = nextKey;
+	}
 
-	const hunt: Hunt = { d: data, k: startReadKey, i: iv, n: nStr };
+	const finalTerm: FinalResult = { a: answerLists.at(-1)! };
+	if (output) finalTerm.o = output;
+	data.push(await encryptSym(JSON.stringify(finalTerm), trueKey, iv));
+
+	const hunt: Hunt = { d: data, k: await encryptTrueKey(startKey, ['init']), i: iv, n: nStr };
 	const huntJSON = JSON.stringify(hunt);
 
 	return huntJSON;

@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.decrypt = exports.encrypt = exports.decryptSym = exports.encryptSym = exports.decryptAsymm = exports.encryptAsymm = exports.generateKeySym = exports.generateKeysAsymm = exports.generateIv = exports.getNormalizer = void 0;
+exports.decrypt = exports.encrypt = exports.decryptSym = exports.encryptSym = exports.decryptAsymm = exports.encryptAsymm = exports.deriveKeySym = exports.generateKeySym = exports.generateKeysAsymm = exports.generateIv = exports.getNormalizer = void 0;
 function getNormalizer(type) {
     switch (type) {
         case 'id':
@@ -90,6 +90,14 @@ function generateKeySym() {
     return bytesToBase64(randomBytes(32));
 }
 exports.generateKeySym = generateKeySym;
+function deriveKeySym(passphrase, salt) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const baseKey = yield crypto.subtle.importKey('raw', encoder.encode(passphrase), 'PBKDF2', false, ['deriveBits']);
+        const bits = yield crypto.subtle.deriveBits({ name: 'PBKDF2', salt: base64ToBytes(salt), iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' }, baseKey, 256);
+        return bytesToBase64(new Uint8Array(bits));
+    });
+}
+exports.deriveKeySym = deriveKeySym;
 function encryptAsymm(string, key) {
     return __awaiter(this, void 0, void 0, function* () {
         const publicKey = yield crypto.subtle.importKey('spki', base64ToBytes(key), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, [

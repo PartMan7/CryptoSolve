@@ -82,12 +82,12 @@ CryptoSolve exports a `Utils` object alongside `createShareable` and `createClie
 
 ```typescript
 {
-	createShareable (qna: [string, string][], output?: string, normalize?: 'id' | 'trim' | 'alphanumeric' | 'showdown' | ((answer: string) => string)): Promise<string>;
+	createShareable (qna: [string, string | string[]][], output?: string, normalize?: 'id' | 'trim' | 'alphanumeric' | 'showdown' | ((answer: string) => string)): Promise<string>;
 	createClient (shareJSON: string, normalize?: ((answer: string) => string)): Promise<Hunt>;
 }
 ```
 ### createShareable
-`createShareable` is responsible for creating the distributable string for a CryptoSolve Client to solve. It takes the first argument as a list of question-solution pairs and the second as the output token to be displayed on successfully solving all questions. If the output is falsy, no output token is created.
+`createShareable` is responsible for creating the distributable string for a CryptoSolve Client to solve. It takes the first argument as a list of question-solution pairs and the second as the output token to be displayed on successfully solving all questions. If the output is falsy, no output token is created. Each answer may be a single string or an array of acceptable answers; any entry in the array (after normalization) unlocks the next block, and a successful guess reports the full array for that question.
 
 For ease-of-solving, a normalizing feature has also been implemented. By default, answers are normalized to their IDs (lowercased, with all non-alphanumeric characters removed). You may specify `'trim'`, `'alphanumeric'` or `'showdown'` for the corresponding normalizing functions, or specify your own function. Do note that due to security reasons, if you provide your own custom normalizing function, you will have to independently distribute this to the clients.
 
@@ -110,8 +110,7 @@ For ease-of-solving, a normalizing feature has also been implemented. By default
 CryptoSolver uses multi-encryption to asymmetrically and securely store questions, answers, and the success token.
 
 * Symmetric Encryption<br/>CryptoSolver uses the AES-256-CBC cipher with a randomized IV (included in the shareable) for symmetric-key-based encryption.
-* Asymmetric Encryption<br/>CryptoSolver uses RSA-OAEP algorithm with passphrase-wrapped PKCS8 encryption on the key (I have no idea what these words mean but they are _scary_) for asymmetric encryption.
-* Composite Encryption<br/>CryptoSolver then generates a symmetric key as well as a pair of asymmetric keys using the passphrase as the normalized answer to the current question, then uses the asymmetric keys to asymmetrically encrypt the symmetric key. The symmetric key is used to symmetrically encrypt the next question block (each block includes the question, the formatted previous answer, and the encrypted key for the following block).
+* Multiple Answers<br/>For each question, CryptoSolver generates a random true key for the following block and symmetrically encrypts it once per acceptable answer, using a PBKDF2-derived key from the normalized answer. All of these encryptions are stored in place of the single read key, padded with random ciphertexts (and shuffled) to at least five entries so the number of valid answers is not revealed. To guess, the client symmetrically decrypts each of them with the normalized guess, then tries every resulting candidate key against the next block until one decrypts it.
 
 In order to keep the encrypted values secure at every point while keeping client computation minimal, a sacrifice has been made on the scalability - the more question-answer pairs that you encrypt, the longer the final shareable JSON will be.
 
