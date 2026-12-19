@@ -1,5 +1,5 @@
-import { decryptSym, deriveKeySym, getNormalizer, VERSION } from 'utils';
-import type { Hunt as ServerHunt, Question as QuestionResult, BaseQuestion } from 'server';
+import { decryptSym, deriveKeySym, getNormalizer, VERSION } from './utils.js';
+import type { Hunt as ServerHunt, Question as QuestionResult, BaseQuestion } from './server.js';
 
 type GuessResult =
 	| {

@@ -1,4 +1,4 @@
-import type { NormalizerStrType as NormalizerType } from './utils';
+import type { NormalizerStrType as NormalizerType } from './utils.js';
 type Normalizer = NormalizerType | ((str: string) => string);
 export type Hunt = {
     /** The data to encrypt */

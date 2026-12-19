@@ -1,6 +1,6 @@
-import { deriveKeySym, encryptSym, generateIv, generateKeySym, getNormalizer, VERSION } from 'utils';
+import { deriveKeySym, encryptSym, generateIv, generateKeySym, getNormalizer, VERSION } from './utils.js';
 
-import type { NormalizerStrType as NormalizerType } from 'utils';
+import type { NormalizerStrType as NormalizerType } from './utils.js';
 
 type Normalizer = NormalizerType | ((str: string) => string);
 

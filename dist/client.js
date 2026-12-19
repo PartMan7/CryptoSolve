@@ -10,13 +10,13 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createClient = void 0;
-const utils_1 = require("./utils");
+const utils_js_1 = require("./utils.js");
 class Hunt {
     constructor(huntJSON, normalizeOverride) {
         var _a;
         this.success = false;
         const { d: data, k: startReadKey, i: iv, n: normalizeStr, v: huntVersion } = JSON.parse(huntJSON);
-        const normalizer = (_a = (0, utils_1.getNormalizer)(normalizeStr)) !== null && _a !== void 0 ? _a : normalizeOverride;
+        const normalizer = (_a = (0, utils_js_1.getNormalizer)(normalizeStr)) !== null && _a !== void 0 ? _a : normalizeOverride;
         if (!normalizer)
             throw new Error('Missing normalizer!');
         this._normalizer = normalizer;
@@ -25,18 +25,18 @@ class Hunt {
         this.length = data.length;
         this._iv = iv;
         this.questions = [];
-        if (huntVersion !== utils_1.VERSION) {
+        if (huntVersion !== utils_js_1.VERSION) {
             // eslint-disable-next-line no-console -- production warning
-            console.error(`CryptoSolve client version mismatch: ${huntVersion} !== ${utils_1.VERSION} (hunt might not work properly)`);
+            console.error(`CryptoSolve client version mismatch: ${huntVersion} !== ${utils_js_1.VERSION} (hunt might not work properly)`);
         }
     }
     _tryDecrypt(block, aks, passphrase) {
         return __awaiter(this, void 0, void 0, function* () {
-            const symKey = yield (0, utils_1.deriveKeySym)(passphrase, this._iv);
+            const symKey = yield (0, utils_js_1.deriveKeySym)(passphrase, this._iv);
             const candidates = [];
             for (const ak of aks) {
                 try {
-                    candidates.push(yield (0, utils_1.decryptSym)(ak, symKey, this._iv));
+                    candidates.push(yield (0, utils_js_1.decryptSym)(ak, symKey, this._iv));
                 }
                 catch (_a) {
                     // Wrong answer: this ak does not yield a candidate key
@@ -44,7 +44,7 @@ class Hunt {
             }
             for (const candidate of candidates) {
                 try {
-                    const parsed = JSON.parse(yield (0, utils_1.decryptSym)(block, candidate, this._iv));
+                    const parsed = JSON.parse(yield (0, utils_js_1.decryptSym)(block, candidate, this._iv));
                     if (parsed && typeof parsed === 'object')
                         return parsed;
                 }

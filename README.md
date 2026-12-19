@@ -75,6 +75,24 @@ CryptoSolve has zero external dependencies (it uses the WebCrypto API), and requ
 
 You can install CryptoSolve in your projects through `npm install cryptosolve` or `yarn install cryptosolve`, depending on your package manager.
 
+Node.js `require('cryptosolve')` loads the CommonJS build (`dist/index.js`). ESM consumers (`import { createClient } from 'cryptosolve'`, bundlers) load `dist/esm/index.js` through the `exports` field in `package.json`.
+
+### Browser, single HTML page (jsDelivr CDN)
+
+The ESM build is served straight from the published npm package — its relative imports (`./utils.js`, etc.) resolve on the CDN, no bundler or loader needed:
+
+```html
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/cryptosolve@1.0.4/dist/esm/index.js';
+
+const client = await createClient(shareJSON); // shareable string, generated offline with createShareable
+questionEl.textContent = client.questions.at(-1).question;
+// const result = await client.guess(answerInput.value);
+</script>
+```
+
+Pin a version (or, with `dist/` committed, a tag/commit via `https://cdn.jsdelivr.net/gh/PartMan7/CryptoSolve@<tag>/dist/esm/index.js`). Browsers require a secure context for WebCrypto — serve the page over HTTPS or `http://localhost`.
+
 
 ## Documentation
 
