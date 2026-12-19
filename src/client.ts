@@ -1,4 +1,4 @@
-import { decryptSym, deriveKeySym, getNormalizer } from 'utils';
+import { decryptSym, deriveKeySym, getNormalizer, VERSION } from 'utils';
 import type { Hunt as ServerHunt, Question as QuestionResult, BaseQuestion } from 'server';
 
 type GuessResult =
@@ -46,7 +46,7 @@ class Hunt {
 	private _data: string[];
 
 	constructor(huntJSON: string, normalizeOverride?: (ans: string) => string) {
-		const { d: data, k: startReadKey, i: iv, n: normalizeStr } = JSON.parse(huntJSON) as ServerHunt;
+		const { d: data, k: startReadKey, i: iv, n: normalizeStr, v: huntVersion } = JSON.parse(huntJSON) as ServerHunt;
 		const normalizer = getNormalizer(normalizeStr) ?? normalizeOverride;
 		if (!normalizer) throw new Error('Missing normalizer!');
 		this._normalizer = normalizer;
@@ -55,6 +55,10 @@ class Hunt {
 		this.length = data.length;
 		this._iv = iv;
 		this.questions = [];
+
+		if (huntVersion !== VERSION) {
+			console.error(`CryptoSolve client version mismatch: ${huntVersion} !== ${VERSION} (hunt might not work properly)`);
+		}
 	}
 
 	private async _tryDecrypt(block: string, aks: string[], passphrase: string): Promise<QuestionResult | null> {

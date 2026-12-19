@@ -1,3 +1,5 @@
+export const VERSION = '2.0';
+
 export type NormalizerStrType = 'id' | 'trim' | 'alphanumeric' | 'showdown' | 'custom';
 
 export function getNormalizer(type: NormalizerStrType) {

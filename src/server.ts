@@ -1,4 +1,4 @@
-import { deriveKeySym, encryptSym, generateIv, generateKeySym, getNormalizer } from 'utils';
+import { deriveKeySym, encryptSym, generateIv, generateKeySym, getNormalizer, VERSION } from 'utils';
 
 import type { NormalizerStrType as NormalizerType } from 'utils';
 
@@ -13,6 +13,8 @@ export type Hunt = {
 	i: string;
 	/** The normalizer type */
 	n: NormalizerType;
+	/** The hunt version */
+	v: string;
 };
 
 export type BaseQuestion = {
@@ -67,7 +69,7 @@ export async function createShareable(pairs: [string, string | string[]][], outp
 	if (output) finalTerm.o = output;
 	data.push(await encryptSym(JSON.stringify(finalTerm), trueKey, iv));
 
-	const hunt: Hunt = { d: data, k: await encryptTrueKey(startKey, ['init']), i: iv, n: nStr };
+	const hunt: Hunt = { d: data, k: await encryptTrueKey(startKey, ['init']), i: iv, n: nStr, v: VERSION };
 	const huntJSON = JSON.stringify(hunt);
 
 	return huntJSON;
