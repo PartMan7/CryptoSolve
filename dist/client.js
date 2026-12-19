@@ -15,7 +15,7 @@ class Hunt {
     constructor(huntJSON, normalizeOverride) {
         var _a;
         this.success = false;
-        const { d: data, k: startReadKey, i: iv, n: normalizeStr } = JSON.parse(huntJSON);
+        const { d: data, k: startReadKey, i: iv, n: normalizeStr, v: huntVersion } = JSON.parse(huntJSON);
         const normalizer = (_a = (0, utils_1.getNormalizer)(normalizeStr)) !== null && _a !== void 0 ? _a : normalizeOverride;
         if (!normalizer)
             throw new Error('Missing normalizer!');
@@ -25,6 +25,10 @@ class Hunt {
         this.length = data.length;
         this._iv = iv;
         this.questions = [];
+        if (huntVersion !== utils_1.VERSION) {
+            // eslint-disable-next-line no-console -- production warning
+            console.error(`CryptoSolve client version mismatch: ${huntVersion} !== ${utils_1.VERSION} (hunt might not work properly)`);
+        }
     }
     _tryDecrypt(block, aks, passphrase) {
         return __awaiter(this, void 0, void 0, function* () {

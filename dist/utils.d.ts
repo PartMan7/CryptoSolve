@@ -1,3 +1,4 @@
+export declare const VERSION = "2.0";
 export type NormalizerStrType = 'id' | 'trim' | 'alphanumeric' | 'showdown' | 'custom';
 export declare function getNormalizer(type: NormalizerStrType): (str: string) => string;
 export declare function generateIv(): string;

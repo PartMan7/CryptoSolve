@@ -9,7 +9,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.decrypt = exports.encrypt = exports.decryptSym = exports.encryptSym = exports.decryptAsymm = exports.encryptAsymm = exports.deriveKeySym = exports.generateKeySym = exports.generateKeysAsymm = exports.generateIv = exports.getNormalizer = void 0;
+exports.decrypt = exports.encrypt = exports.decryptSym = exports.encryptSym = exports.decryptAsymm = exports.encryptAsymm = exports.deriveKeySym = exports.generateKeySym = exports.generateKeysAsymm = exports.generateIv = exports.getNormalizer = exports.VERSION = void 0;
+exports.VERSION = '2.0';
 function getNormalizer(type) {
     switch (type) {
         case 'id':

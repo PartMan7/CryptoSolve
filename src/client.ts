@@ -57,6 +57,7 @@ class Hunt {
 		this.questions = [];
 
 		if (huntVersion !== VERSION) {
+			// eslint-disable-next-line no-console -- production warning
 			console.error(`CryptoSolve client version mismatch: ${huntVersion} !== ${VERSION} (hunt might not work properly)`);
 		}
 	}

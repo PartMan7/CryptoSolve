@@ -49,7 +49,7 @@ function createShareable(pairs, output, normalize = 'id') {
         if (output)
             finalTerm.o = output;
         data.push(yield (0, utils_1.encryptSym)(JSON.stringify(finalTerm), trueKey, iv));
-        const hunt = { d: data, k: yield encryptTrueKey(startKey, ['init']), i: iv, n: nStr };
+        const hunt = { d: data, k: yield encryptTrueKey(startKey, ['init']), i: iv, n: nStr, v: utils_1.VERSION };
         const huntJSON = JSON.stringify(hunt);
         return huntJSON;
     });

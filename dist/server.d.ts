@@ -9,6 +9,8 @@ export type Hunt = {
     i: string;
     /** The normalizer type */
     n: NormalizerType;
+    /** The hunt version */
+    v: string;
 };
 export type BaseQuestion = {
     /** The question */
