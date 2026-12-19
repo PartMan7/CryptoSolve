@@ -1,62 +1,127 @@
-import type { NormalizerStrType } from 'utils';
 import { decrypt, getNormalizer } from 'utils';
+import type { Hunt as ServerHunt, Question as QuestionResult, BaseQuestion } from 'server';
+
+type GuessResult =
+	| {
+			success: true;
+			nextQuestion?: string;
+			answers: string[];
+			completed: boolean;
+			output?: string | null;
+	  }
+	| {
+			success: false;
+			nextQuestion: undefined;
+			answers: null;
+			completed: false;
+			output?: undefined;
+	  };
+
+type QuestionSolve = {
+	question: string;
+	_key?: string;
+	answer?: string;
+	guesses: string[];
+	startTime: number;
+	timeTaken?: number;
+};
+
+type Status = {
+	time: number;
+	currentQuestion: string | null;
+	solveCount: number;
+	totalQuestions: number;
+	completed: boolean;
+};
 
 class Hunt {
-	questions: string[];
-	answers: string[];
+	questions: QuestionSolve[];
 	length: number;
-	success?: string;
+	success = false;
+	output?: string | null;
 
 	private _normalizer: (str: string) => string;
+	private _startReadKey: string;
 	private _iv: string;
 	private _data: string[];
-	private _current: { a: string, o?: string, hasK: false } | { q: string, k: string, a?: string, hasK: true };
 
-	constructor (huntJSON: string, normalizeOverride?: (ans: string) => string) {
-		const {
-			d: data,
-			k: startReadKey,
-			i: iv,
-			n: normalizeStr
-		}: {
-			d: string[];
-			k: string;
-			i: string;
-			n: NormalizerStrType;
-		} = JSON.parse(huntJSON);
+	constructor(huntJSON: string, normalizeOverride?: (ans: string) => string) {
+		const { d: data, k: startReadKey, i: iv, n: normalizeStr } = JSON.parse(huntJSON) as ServerHunt;
 		const normalizer = getNormalizer(normalizeStr) ?? normalizeOverride;
 		if (!normalizer) throw new Error('Missing normalizer!');
 		this._normalizer = normalizer;
-		const firstTerm = JSON.parse(decrypt(data.shift(), startReadKey, normalizer('init'), iv));
-		this.length = data.length;
+		this._startReadKey = startReadKey;
 		this._data = data;
-		this._current = { ...firstTerm, hasK: true };
+		this.length = data.length;
 		this._iv = iv;
-		this.questions = [firstTerm.q];
-		this.answers = [];
+		this.questions = [];
 	}
-	guess (ans: string): boolean {
+	static async create(huntJSON: string, normalize?: (ans: string) => string) {
+		const hunt = new Hunt(huntJSON, normalize);
+
+		if (hunt._data.length === 0) throw new Error('No data!');
+		const firstTerm = JSON.parse(
+			await decrypt(hunt._data.shift()!, hunt._startReadKey, hunt._normalizer('init'), hunt._iv)
+		) as BaseQuestion;
+		hunt.length = hunt._data.length;
+		hunt.questions.push({ question: firstTerm.q, guesses: [], startTime: Date.now(), _key: firstTerm.k });
+
+		return hunt;
+	}
+
+	status(): Status {
+		return {
+			time: this.success
+				? this.questions.map(q => q.timeTaken!).reduce((a, b) => a + b, 0)
+				: Date.now() - this.questions[0]!.startTime,
+			currentQuestion: this.success ? null : this.questions.at(-1)!.question,
+			solveCount: this.questions.length - 1,
+			totalQuestions: this.length,
+			completed: this.success,
+		};
+	}
+
+	async guess(ans: string): Promise<GuessResult> {
+		if (this._data.length === 0) throw new Error('No data!');
 		const ansId = this._normalizer(ans);
-		if (!this._current.hasK) throw new Error('Fully solved!');
+		if (this.success) throw new Error('Fully solved!');
+
+		this.questions.at(-1)!.guesses.push(ans);
+
 		try {
+			const current = this.questions.at(-1)!;
 			const next = this._data[0];
-			const element = JSON.parse(decrypt(next, this._current.k, ansId, this._iv));
+			const element = JSON.parse(await decrypt(next, current._key!, ansId, this._iv)) as QuestionResult;
 			this._data.shift();
-			this._current = { ...element, hasK: Boolean(element.k) };
-			this.answers.push(this._current.a);
-			if (this._current.hasK === true) this.questions.push(this._current.q);
-			else if (this._current.o) this.success = this._current.o;
-			return true;
+			current.answer = ans;
+			current.timeTaken = Date.now() - current.startTime;
+
+			if ('k' in element) {
+				// Next question
+				this.questions.push({ question: element.q, guesses: [], startTime: Date.now(), _key: element.k });
+			} else {
+				// Completed
+				this.success = true;
+				if (element.o) this.output = element.o;
+				else this.output = null;
+			}
+			return {
+				success: true,
+				nextQuestion: 'q' in element ? element.q : undefined,
+				answers: [element.a!],
+				completed: this.success,
+			};
 		} catch {
-			return false;
+			return {
+				success: false,
+				nextQuestion: undefined,
+				answers: null,
+				completed: false,
+			};
 		}
 	}
 }
 
-export function createClient (huntJSON: string, normalize?: (ans: string) => string) {
-	try {
-		return new Hunt(huntJSON, normalize);
-	} catch {
-		throw new Error('Invalid input!');
-	}
+export function createClient(huntJSON: string, normalize?: (ans: string) => string) {
+	return Hunt.create(huntJSON, normalize);
 }
